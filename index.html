@@ -274,7 +274,7 @@ async function consultarResumo(ano,signal){
   contar(w+' AND '+positivoSQL,signal),
   estatisticas(w,'SUBSTRING(dt_notific,1,7)',signal)
  ]);
- const mapaMeses=new Map(mensal.map(a=>[String(etiquetaGrupo(a,/^20\\d{2}-(0[1-9]|1[0-2])$/)),contagem(a)]));
+ const mapaMeses=new Map(mensal.map(a=>[String(etiquetaGrupo(a,/^20[0-9]{2}-(0[1-9]|1[0-2])$/)),contagem(a)]));
  const meses=supressaoComplementar(mesesDoAno(ano).map(mes=>({mes,notificados:mapaMeses.get(mes)??null})));
  return {ano:String(ano),indicadores:protegerIndicadores(total,provaveis,positivos),mensal:meses,bairros:new Map(),mapaPronto:false};
 }
@@ -346,7 +346,7 @@ async function iniciar(){
  const c=new AbortController();consultaAtiva=c;
  try{
   const anos=await estatisticas(dataSQL,'SUBSTRING(dt_notific,1,4)',c.signal);
-  anosDisponiveis=[...new Set(anos.map(a=>String(etiquetaGrupo(a,/^20\\d{2}$/))).filter(a=>/^20\\d{2}$/.test(a)))].sort();
+  anosDisponiveis=[...new Set(anos.map(a=>String(etiquetaGrupo(a,/^20[0-9]{2}$/))).filter(a=>/^20[0-9]{2}$/.test(a)))].sort();
   if(!anosDisponiveis.length)throw Error('A view não apresentou anos com contagem publicável.');
   const seletor=el('ano');seletor.replaceChildren(...anosDisponiveis.map(a=>new Option('Epidemiológico '+a,a)));
   seletor.disabled=false;seletor.onchange=()=>carregarAno(seletor.value);
