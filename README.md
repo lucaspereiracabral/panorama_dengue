@@ -1,45 +1,18 @@
 # Panorama da Dengue — Zoonoses Itajaí
 
-Painel estático em HTML, com Leaflet e Chart.js. Esta versão **não consulta a camada individual do SINAN** e não contém dados de pacientes. O mapa usa polígonos administrativos de bairros, e os indicadores são carregados de `dados_agregados.json` na raiz do site. O estado inicial não apresenta dados fictícios.
+Painel estático HTML, Leaflet e Chart.js. A tela principal (`index.html`) foi conectada à view pública do SINAN no GeoItajaí. A atualização ocorre ao abrir o painel, selecionar um ano ainda não consultado ou usar o botão Atualizar. Nenhuma credencial é inserida no HTML.
 
-## Atualização dos dados
+## Fonte e consultas
 
-1. Em ambiente institucional autorizado, cruzar as notificações com os bairros, consolidar por ano epidemiológico (semana domingo a sábado, SE 1 contém 4 de janeiro) e mês civil, e calcular os indicadores segundo a metodologia validada pela Vigilância Epidemiológica.
-2. Publicar somente estatísticas previamente aprovadas, sem coordenadas de casos, datas individuais, endereços, identificadores, ou qualquer registro individual. Restringir a camada original no ArcGIS Enterprise. Não inserir tokens ou credenciais no HTML.
-3. Aplicar controle de divulgação, incluindo supressão complementar para evitar reidentificação por diferenças entre totais e recortes. O limite mínimo de 10 é uma proteção adicional, **não** uma garantia de anonimato. O painel aceita `null` para valores suprimidos ou não publicados; `0` significa zero efetivamente aprovado. Não converter ausência de informação em zero.
-4. Substituir `dados_agregados.json` pelos totais aprovados. Validar todas as combinações dos filtros e a atualização após o deploy. O painel não calcula novos totais a partir de recortes suprimidos.
+- View: `geo_atualizado_SINAN_view_publico/FeatureServer/0` no ArcGIS Server de Itajaí.
+- Contagens agregadas no servidor por ano epidemiológico (domingo a sábado; a SE 1 contém 4 de janeiro) e mês civil.
+- Notificações: registros no intervalo epidemiológico selecionado. Positivos: códigos 10, 11 e 12. Prováveis: classificação positiva ou ausente, conforme o painel de referência. A metodologia deve ser validada pela Vigilância Epidemiológica.
+- Cruzamento por polígono de bairro com consulta estatística espacial no servidor. Nenhum registro individual, endereço, coordenada de paciente ou identificador é solicitado ou renderizado.
+- O clique no mapa/ranking destaca o bairro; o gráfico temporal e os indicadores continuam municipais.
+- Consultas de bairros em lotes de quatro. A ausência de registros georreferenciados ou fora dos bairros pode causar diferenças entre os totais municipais e os do mapa.
 
-## Formato do JSON
+## Controle de divulgação
 
-Este é um exemplo **meramente ilustrativo**, com números inventados, não destinado à publicação como dado real:
+A consulta usa `HAVING COUNT(objectid) >= 10`; contagens não publicadas são exibidas como indisponíveis, sem presumir zero. O painel aplica supressão complementar em séries com uma única categoria omitida e não exibe diferenças pequenas entre indicadores aninhados. O limite mínimo não garante anonimato; a equipe responsável deve revisar as permissões e os recortes antes de publicar. Não altere o compartilhamento da camada original nem adicione tokens ou dados individuais ao repositório.
 
-```json
-{
-  "versao": 1,
-  "periodo_disponivel": "Período aprovado pela Vigilância",
-  "periodos": [
-    {
-      "ano": 2026,
-      "indicadores": {"notificados": 150, "provaveis": 100, "positivos": 70},
-      "mensal": [{"mes": "2026-01", "notificados": 150}],
-      "bairros": [
-        {
-          "nome": "BARRA DO RIO",
-          "notificados": 50,
-          "indicadores": {"notificados": 50, "provaveis": 30, "positivos": 20},
-          "mensal": [{"mes": "2026-01", "notificados": 50}]
-        },
-        {"nome": "CENTRO", "notificados": null}
-      ]
-    }
-  ]
-}
-```
-
-- Cada período deve ser único. `ano` pode ser um ano de quatro dígitos ou `"todos"`, caso o consolidado multianual tenha sido aprovado à parte.
-- Cada série mensal aceita `mes` no formato `AAAA-MM` e `notificados` inteiro não negativo (zero ou pelo menos dez) ou `null`.
-- Cada bairro deve coincidir com um nome do GeoJSON administrativo. A contagem é necessária; `indicadores` e `mensal` são opcionais, mas precisam ser fornecidos juntos para habilitar o filtro por bairro. Não incluir detalhes quando não puderem ser divulgados.
-- Ausência de um bairro ou valor `null` significa não divulgado, nunca zero. A legenda diferencia a ausência de informação.
-- Não publicar um agregado que permita reconstruir uma contagem protegida a partir de outros recortes.
-
-A seleção de um bairro, a evolução temporal e os indicadores dependem da publicação dos recortes correspondentes no arquivo agregado. A versão não oferece consulta individual ou autenticação do SINAN.
+O arquivo `dados_agregados.json` é mantido apenas para compatibilidade com a versão anterior. O painel SINAN separado (`painel_sinan.html`) não foi alterado por esta atualização.
